@@ -1,0 +1,10 @@
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Variables d'environnement locales
+.env
+.env.*
