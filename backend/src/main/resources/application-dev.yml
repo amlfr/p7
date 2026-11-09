@@ -1,0 +1,5 @@
+# Profil de développement local uniquement : ne jamais l'activer en dehors d'un poste de développement.
+# Il fournit un secret public (donc falsifiable) et crée les comptes de démonstration.
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-not-for-production-0123456789}

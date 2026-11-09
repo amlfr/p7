@@ -7,12 +7,16 @@ spring:
     password: ${DB_PASSWORD:ycyw_chat}  # valeur de développement local uniquement
   jpa:
     open-in-view: false
+    defer-datasource-initialization: true  # schema.sql s'exécute après Hibernate
     hibernate:
       ddl-auto: update  # le schéma est généré par Hibernate à partir des entités
     properties:
       hibernate:
         jdbc:
           time_zone: UTC
+  sql:
+    init:
+      mode: always
 
 server:
   port: ${PORT:8080}
@@ -25,8 +29,10 @@ management:
 
 app:
   jwt:
-    # Clé HMAC de signature des jetons (≥ 32 octets). Valeur de développement local uniquement.
-    secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
-    validity: PT8H
+    # Clé HMAC de signature des jetons (≥ 32 octets). Obligatoire : sans elle, l'application refuse de démarrer.
+    secret: ${JWT_SECRET:}
+    # Simplification de la PoC : jeton court, sans jeton de rafraîchissement.
+    validity: PT15M
   tchat:
     message-max-length: 2000
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}

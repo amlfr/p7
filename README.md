@@ -60,8 +60,12 @@ Backend (port 8080, les tables sont créées par Hibernate au démarrage) :
 
 ```
 cd backend
-./mvnw spring-boot:run
+./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev"
 ```
+
+Le profil `dev` fournit un secret JWT de développement et crée les comptes de démonstration
+(`client@demo.fr`, `client2@demo.fr`, `agent1@demo.fr`, `agent2@demo.fr`, mot de passe `demo1234`).
+Sans ce profil, l'application refuse de démarrer tant que `JWT_SECRET` (au moins 32 octets) n'est pas défini.
 
 Frontend (http://localhost:5173, `/api` et `/ws` sont relayés vers le backend) :
 
@@ -70,7 +74,7 @@ cd frontend
 npm run dev
 ```
 
-Variables d'environnement facultatives du backend : `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PORT`, `JWT_SECRET`.
+Variables d'environnement facultatives du backend : `DB_URL`, `DB_USER`, `DB_PASSWORD`, `PORT`.
 Les valeurs par défaut ne conviennent qu'au développement local.
 
 ## Tests

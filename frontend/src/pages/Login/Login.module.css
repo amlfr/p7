@@ -1,0 +1,25 @@
+.register {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+.register a {
+  color: var(--color-primary);
+}
+
+.demo {
+  display: flex;
+  gap: 8px;
+}
+
+.demoButton {
+  flex: 1;
+  padding: 8px;
+  font-size: 14px;
+  color: var(--color-primary);
+  background: #fff;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}

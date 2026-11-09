@@ -1,0 +1,39 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  /* Side gutters are part of the width so the card never overflows the viewport. */
+  width: calc(100% - 32px);
+  max-width: 420px;
+  padding: 24px;
+  background: #fff;
+  border-radius: var(--radius-card);
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.15);
+}
+
+.title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 40px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.error {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--color-error);
+}
