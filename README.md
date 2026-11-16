@@ -13,7 +13,7 @@ proposition d'architecture et le cahier des charges.
 La PoC met en avant la structure technique plutôt que l'interface.
 
 La PoC fonctionne sur **une seule instance** du backend, avec le broker STOMP intégré à Spring (en mémoire).
-La diffusion des messages passe par une interface unique du module `tchat` : le passage à plusieurs
+La diffusion des messages passe par une interface unique (`service/DiffuseurMessages`) : le passage à plusieurs
 instances (relais PostgreSQL `LISTEN/NOTIFY`) est décrit dans la proposition d'architecture, section 6.7,
 et n'est pas implémenté ici.
 
@@ -21,14 +21,15 @@ et n'est pas implémenté ici.
 
 | Couche          | Technologie                                                                                            |
 | --------------- | ------------------------------------------------------------------------------------------------------ |
-| Backend         | Java 21, Spring Boot 4.1 (Web MVC, WebSocket/STOMP, Security + JWT, Data JPA, Spring Modulith)         |
+| Backend         | Java 21, Spring Boot 4.1 (Web MVC, WebSocket/STOMP, Security + JWT, Data JPA)                          |
 | Base de données | PostgreSQL 18 (installation locale)                                                                    |
 | Frontend        | React 19, TypeScript, Vite, @stomp/stompjs                                                             |
 
 ## Structure
 
 ```
-backend/    API REST, endpoint WebSocket /ws, modules « comptes » et « tchat »
+backend/    API REST et endpoint WebSocket /ws, organisés en couches :
+            controller, service, repository, entity, dto, mapper, security, exception, config
 frontend/   widget client et console agent minimaux
 docs/       script de création de la base
 ```

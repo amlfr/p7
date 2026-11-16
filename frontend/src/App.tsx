@@ -1,22 +1,27 @@
-import { Link, Navigate, Route, Routes } from "react-router";
-import { Login } from "./pages";
-import { useAuthStore } from "./store/auth";
+import { Link, Navigate, Outlet, Route, Routes } from "react-router";
+import { ErrorBoundary, Header, RequireAuth } from "./components";
+import { Chat, History, Login } from "./pages";
 import styles from "./App.module.css";
 
-/** Placeholder until the client and agent screens exist. */
-function Home() {
-  const token = useAuthStore((state) => state.token);
-  const name = useAuthStore((state) => state.name);
-  const logout = useAuthStore((state) => state.logout);
-
-  if (!token) return <Navigate to="/login" replace />;
+/** Login and registration: centred card under the brand name. */
+function AuthLayout() {
   return (
-    <p>
-      Connecté : {name}{" "}
-      <button type="button" onClick={logout}>
-        Se déconnecter
-      </button>
-    </p>
+    <main className={styles.authMain}>
+      <p className={styles.brand}>Your Car Your Way</p>
+      <Outlet />
+    </main>
+  );
+}
+
+/** Screens of a connected user: header, then the page fills the rest of the window. */
+function AppLayout() {
+  return (
+    <div className={styles.app}>
+      <Header />
+      <main className={styles.appMain}>
+        <Outlet />
+      </main>
+    </div>
   );
 }
 
@@ -31,15 +36,21 @@ function Register() {
 
 function App() {
   return (
-    <main className={styles.main}>
-      <p className={styles.brand}>Your Car Your Way</p>
+    <ErrorBoundary>
       <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route element={<AuthLayout />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+        </Route>
+        <Route element={<RequireAuth />}>
+          <Route element={<AppLayout />}>
+            <Route path="/conversations" element={<History />} />
+            <Route path="/conversations/:id" element={<Chat />} />
+          </Route>
+        </Route>
+        <Route path="*" element={<Navigate to="/conversations" replace />} />
       </Routes>
-    </main>
+    </ErrorBoundary>
   );
 }
 

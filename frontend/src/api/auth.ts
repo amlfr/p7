@@ -12,6 +12,7 @@ export function decodeToken(token: string): {
   sub: string;
   name?: string;
   role: Role;
+  exp?: number;
 } {
   const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
   // atob alone garbles UTF-8 (it decodes to Latin-1), so accented names

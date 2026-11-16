@@ -1,4 +1,4 @@
-.main {
+.authMain {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -13,4 +13,19 @@
   font-size: 20px;
   font-weight: 700;
   color: var(--color-primary);
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.appMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
 }

@@ -1,3 +1,5 @@
+import { useAuthStore } from "../store/auth";
+
 export class ApiError extends Error {
   status: number;
 
@@ -45,6 +47,8 @@ export async function apiFetch<T>(
   });
 
   if (!response.ok) {
+    // A refused token means the session is over: RequireAuth sends the user back to the login page.
+    if (token && response.status === 401) useAuthStore.getState().logout();
     throw await toApiError(response);
   }
   return response.json();

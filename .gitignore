@@ -5,9 +5,6 @@
 .DS_Store
 Thumbs.db
 
-# Sortie générée par Spring Modulith pendant la compilation
-build/
-
 # Variables d'environnement locales
 .env
 .env.*

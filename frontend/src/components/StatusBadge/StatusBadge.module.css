@@ -1,0 +1,23 @@
+.badge {
+  flex-shrink: 0;
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.EN_ATTENTE {
+  color: #6b4500;
+  background: #fff1d6;
+}
+
+.EN_COURS {
+  color: #0b4a2a;
+  background: #dcf3e5;
+}
+
+.CLOTUREE {
+  color: #444;
+  background: #e6e6e6;
+}
