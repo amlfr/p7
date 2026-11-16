@@ -1,4 +1,4 @@
-package com.yourcaryourway.chat.tchat;
+package com.yourcaryourway.chat.entity;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -6,7 +6,6 @@ import java.util.UUID;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
-import com.yourcaryourway.chat.comptes.Utilisateur;
 
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
@@ -66,7 +65,7 @@ public class Conversation {
 
 	private Instant clotureeLe;
 
-	// verrouillage optimiste (prise en charge concurrente, POC-02)
+	// la prise en charge concurrente (POC-02) passe par une mise à jour conditionnelle : voir ConversationRepository
 	@Version
 	@ColumnDefault("0")
 	@Column(nullable = false)
@@ -79,6 +78,11 @@ public class Conversation {
 		this.client = client;
 		this.langue = langue;
 		this.statut = StatutConversation.EN_ATTENTE;
+	}
+
+	public void cloturer(Instant quand) {
+		this.statut = StatutConversation.CLOTUREE;
+		this.clotureeLe = quand;
 	}
 
 	public UUID getId() {

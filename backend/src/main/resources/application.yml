@@ -4,12 +4,12 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/ycyw_chat}
     username: ${DB_USER:ycyw_chat}
-    password: ${DB_PASSWORD:ycyw_chat}  # valeur de développement local uniquement
+    password: ${DB_PASSWORD:ycyw_chat}
   jpa:
     open-in-view: false
-    defer-datasource-initialization: true  # schema.sql s'exécute après Hibernate
+    defer-datasource-initialization: true
     hibernate:
-      ddl-auto: update  # le schéma est généré par Hibernate à partir des entités
+      ddl-auto: update
     properties:
       hibernate:
         jdbc:
@@ -21,17 +21,10 @@ spring:
 server:
   port: ${PORT:8080}
 
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info
-
 app:
   jwt:
     # Clé HMAC de signature des jetons (≥ 32 octets). Obligatoire : sans elle, l'application refuse de démarrer.
     secret: ${JWT_SECRET:}
-    # Simplification de la PoC : jeton court, sans jeton de rafraîchissement.
     validity: PT15M
   tchat:
     message-max-length: 2000

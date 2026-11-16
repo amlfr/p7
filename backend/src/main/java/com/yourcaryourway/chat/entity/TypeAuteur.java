@@ -1,4 +1,4 @@
-package com.yourcaryourway.chat.tchat;
+package com.yourcaryourway.chat.entity;
 
 public enum TypeAuteur {
 	CLIENT,

@@ -1,4 +1,4 @@
-package com.yourcaryourway.chat.comptes;
+package com.yourcaryourway.chat.entity;
 
 import java.time.Instant;
 import java.util.UUID;
