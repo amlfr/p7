@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.yourcaryourway.chat.dto.ConversationVue;
 import com.yourcaryourway.chat.dto.MessageVue;
-import com.yourcaryourway.chat.entity.Utilisateur;
+import com.yourcaryourway.chat.entity.User;
 import com.yourcaryourway.chat.service.ActeurService;
 import com.yourcaryourway.chat.service.ConversationService;
 
@@ -66,7 +66,7 @@ public class ConversationController {
 		return service.messages(acteur(jwt), id, apres);
 	}
 
-	private Utilisateur acteur(Jwt jwt) {
+	private User acteur(Jwt jwt) {
 		return acteurs.courant(jwt.getSubject());
 	}
 }

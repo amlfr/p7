@@ -6,7 +6,6 @@ import java.util.UUID;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
-
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -25,13 +24,13 @@ import jakarta.persistence.Version;
 @Entity
 @Table(name = "conversation",
 		indexes = {
-				@Index(name = "conversation_file_attente_idx", columnList = "statut, cree_le"),
+				@Index(name = "conversation_queue_idx", columnList = "status, created_at"),
 				@Index(name = "conversation_client_idx", columnList = "client_id"),
 				@Index(name = "conversation_agent_idx", columnList = "agent_id")
 		},
-		// une conversation prise en charge ou clôturée a forcément un agent
-		check = @CheckConstraint(name = "conversation_agent_si_prise_en_charge",
-				constraint = "statut = 'EN_ATTENTE' OR agent_id IS NOT NULL"))
+		// a conversation that was taken over or closed always has an agent
+		check = @CheckConstraint(name = "conversation_agent_once_taken",
+				constraint = "status = 'WAITING' OR agent_id IS NOT NULL"))
 public class Conversation {
 
 	@Id
@@ -40,32 +39,28 @@ public class Conversation {
 
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "client_id", nullable = false)
-	private Utilisateur client;
+	private User client;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "agent_id")
-	private Utilisateur agent;
-
-	// rattachement à une réservation (US-24) : hors périmètre de la PoC, pas de table Reservation
-	private UUID reservationId;
+	private User agent;
 
 	@Column(nullable = false, columnDefinition = "char(2)")
-	private String langue;
+	private String language;
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 20)
-	private StatutConversation statut;
+	private ConversationStatus status;
 
 	@CreationTimestamp
 	@ColumnDefault("now()")
 	@Column(nullable = false, updatable = false)
-	private Instant creeLe;
+	private Instant createdAt;
 
-	private Instant priseEnChargeLe;
+	private Instant takenOverAt;
 
-	private Instant clotureeLe;
+	private Instant closedAt;
 
-	// la prise en charge concurrente (POC-02) passe par une mise à jour conditionnelle : voir ConversationRepository
 	@Version
 	@ColumnDefault("0")
 	@Column(nullable = false)
@@ -74,26 +69,26 @@ public class Conversation {
 	protected Conversation() {
 	}
 
-	public Conversation(Utilisateur client, String langue) {
+	public Conversation(User client, String language) {
 		this.client = client;
-		this.langue = langue;
-		this.statut = StatutConversation.EN_ATTENTE;
+		this.language = language;
+		this.status = ConversationStatus.WAITING;
 	}
 
-	public void cloturer(Instant quand) {
-		this.statut = StatutConversation.CLOTUREE;
-		this.clotureeLe = quand;
+	public void close(Instant at) {
+		this.status = ConversationStatus.CLOSED;
+		this.closedAt = at;
 	}
 
 	public UUID getId() {
 		return id;
 	}
 
-	public Utilisateur getClient() {
+	public User getClient() {
 		return client;
 	}
 
-	public Utilisateur getAgent() {
+	public User getAgent() {
 		return agent;
 	}
 
@@ -101,24 +96,24 @@ public class Conversation {
 		return reservationId;
 	}
 
-	public String getLangue() {
-		return langue;
+	public String getLanguage() {
+		return language;
 	}
 
-	public StatutConversation getStatut() {
-		return statut;
+	public ConversationStatus getStatus() {
+		return status;
 	}
 
-	public Instant getCreeLe() {
-		return creeLe;
+	public Instant getCreatedAt() {
+		return createdAt;
 	}
 
-	public Instant getPriseEnChargeLe() {
-		return priseEnChargeLe;
+	public Instant getTakenOverAt() {
+		return takenOverAt;
 	}
 
-	public Instant getClotureeLe() {
-		return clotureeLe;
+	public Instant getClosedAt() {
+		return closedAt;
 	}
 
 	public long getVersion() {

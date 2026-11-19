@@ -9,8 +9,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import com.yourcaryourway.chat.entity.Role;
-import com.yourcaryourway.chat.entity.Utilisateur;
-import com.yourcaryourway.chat.repository.UtilisateurRepository;
+import com.yourcaryourway.chat.entity.User;
+import com.yourcaryourway.chat.repository.UserRepository;
 
 /** Demo accounts, created at startup if missing. Dev profile only: the password is public. */
 @Component
@@ -28,19 +28,19 @@ public class DemoAccounts implements ApplicationRunner {
 			new Account("agent1@demo.fr", "Sofia", "Léger", Role.AGENT),
 			new Account("agent2@demo.fr", "Hugo", "Moreau", Role.AGENT));
 
-	private final UtilisateurRepository utilisateurs;
+	private final UserRepository users;
 	private final PasswordEncoder passwordEncoder;
 
-	public DemoAccounts(UtilisateurRepository utilisateurs, PasswordEncoder passwordEncoder) {
-		this.utilisateurs = utilisateurs;
+	public DemoAccounts(UserRepository users, PasswordEncoder passwordEncoder) {
+		this.users = users;
 		this.passwordEncoder = passwordEncoder;
 	}
 
 	@Override
 	public void run(ApplicationArguments args) {
 		for (Account account : ACCOUNTS) {
-			if (!utilisateurs.existsByEmailIgnoreCase(account.email())) {
-				utilisateurs.save(new Utilisateur(account.email(), passwordEncoder.encode(PASSWORD),
+			if (!users.existsByEmailIgnoreCase(account.email())) {
+				users.save(new User(account.email(), passwordEncoder.encode(PASSWORD),
 						account.prenom(), account.nom(), account.role()));
 			}
 		}

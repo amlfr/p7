@@ -6,7 +6,6 @@ import java.util.UUID;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
-
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -24,16 +23,16 @@ import jakarta.persistence.UniqueConstraint;
 @Entity
 @Table(name = "message",
 		uniqueConstraints = {
-				@UniqueConstraint(name = "message_numero_unique",
-						columnNames = { "conversation_id", "numero" }),
-				@UniqueConstraint(name = "message_idempotence_unique",
+				@UniqueConstraint(name = "message_number_unique",
+						columnNames = { "conversation_id", "number" }),
+				@UniqueConstraint(name = "message_idempotency_unique",
 						columnNames = { "conversation_id", "client_message_id" })
 		},
 		check = {
-				@CheckConstraint(name = "message_contenu_non_vide",
-						constraint = "length(contenu) > 0"),
-				@CheckConstraint(name = "message_auteur_coherent",
-						constraint = "(type_auteur = 'SYSTEME') = (auteur_id IS NULL)")
+				@CheckConstraint(name = "message_content_not_empty",
+						constraint = "length(content) > 0"),
+				@CheckConstraint(name = "message_author_consistent",
+						constraint = "(author_type = 'SYSTEM') = (author_id IS NULL)")
 		})
 public class Message {
 
@@ -45,40 +44,37 @@ public class Message {
 	@JoinColumn(name = "conversation_id", nullable = false)
 	private Conversation conversation;
 
-	// numéro d'ordre dans la conversation : 1, 2, 3…
 	@Column(nullable = false)
-	private int numero;
+	private int number;
 
-	// NULL pour un message système
 	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "auteur_id")
-	private Utilisateur auteur;
+	@JoinColumn(name = "author_id")
+	private User author;
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 10)
-	private TypeAuteur typeAuteur;
+	private AuthorType authorType;
 
 	@Column(nullable = false, length = 2000)
-	private String contenu;
+	private String content;
 
-	// généré par le frontend : rend l'envoi idempotent
 	private UUID clientMessageId;
 
 	@CreationTimestamp
 	@ColumnDefault("now()")
 	@Column(nullable = false, updatable = false)
-	private Instant envoyeLe;
+	private Instant sentAt;
 
 	protected Message() {
 	}
 
-	public Message(Conversation conversation, int numero, Utilisateur auteur, TypeAuteur typeAuteur,
-			String contenu, UUID clientMessageId) {
+	public Message(Conversation conversation, int number, User author, AuthorType authorType,
+			String content, UUID clientMessageId) {
 		this.conversation = conversation;
-		this.numero = numero;
-		this.auteur = auteur;
-		this.typeAuteur = typeAuteur;
-		this.contenu = contenu;
+		this.number = number;
+		this.author = author;
+		this.authorType = authorType;
+		this.content = content;
 		this.clientMessageId = clientMessageId;
 	}
 
@@ -90,27 +86,27 @@ public class Message {
 		return conversation;
 	}
 
-	public int getNumero() {
-		return numero;
+	public int getNumber() {
+		return number;
 	}
 
-	public Utilisateur getAuteur() {
-		return auteur;
+	public User getAuthor() {
+		return author;
 	}
 
-	public TypeAuteur getTypeAuteur() {
-		return typeAuteur;
+	public AuthorType getAuthorType() {
+		return authorType;
 	}
 
-	public String getContenu() {
-		return contenu;
+	public String getContent() {
+		return content;
 	}
 
 	public UUID getClientMessageId() {
 		return clientMessageId;
 	}
 
-	public Instant getEnvoyeLe() {
-		return envoyeLe;
+	public Instant getSentAt() {
+		return sentAt;
 	}
 }
