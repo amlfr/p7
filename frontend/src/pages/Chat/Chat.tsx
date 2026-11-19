@@ -51,7 +51,7 @@ export default function Chat() {
   const bottom = useRef<HTMLDivElement>(null);
 
   const loaded = conversation !== null;
-  const closed = conversation?.statut === "CLOTUREE";
+  const closed = conversation?.statut === "CLOSED";
 
   /** Merges received messages by number (no duplicate, always in order) and confirms pending ones. */
   const merge = useCallback((incoming: Message[]) => {
@@ -221,7 +221,7 @@ export default function Chat() {
         <div className={styles.titleRow}>
           <h1 className={styles.title}>{title}</h1>
           <StatusBadge statut={conversation.statut} />
-          {isAgent && conversation.statut === "EN_COURS" && (
+          {isAgent && conversation.statut === "IN_PROGRESS" && (
             <Button type="button" className={styles.close} onClick={close}>
               Clôturer
             </Button>
@@ -254,7 +254,7 @@ export default function Chat() {
           </p>
         )}
         {messages.map((m) =>
-          m.typeAuteur === "SYSTEME" ? (
+          m.typeAuteur === "SYSTEM" ? (
             <p key={m.numero} className={styles.system}>
               {m.contenu}
             </p>

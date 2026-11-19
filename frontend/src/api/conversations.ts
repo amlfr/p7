@@ -1,7 +1,7 @@
 import { apiFetch } from "./client";
 
-export type Statut = "EN_ATTENTE" | "EN_COURS" | "CLOTUREE";
-export type TypeAuteur = "CLIENT" | "AGENT" | "SYSTEME";
+export type Statut = "WAITING" | "IN_PROGRESS" | "CLOSED";
+export type TypeAuteur = "CLIENT" | "AGENT" | "SYSTEM";
 
 export interface Conversation {
   id: string;

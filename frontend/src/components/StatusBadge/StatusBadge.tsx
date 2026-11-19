@@ -2,9 +2,9 @@ import type { Statut } from "../../api/conversations";
 import styles from "./StatusBadge.module.css";
 
 const LABELS: Record<Statut, string> = {
-  EN_ATTENTE: "En attente",
-  EN_COURS: "En cours",
-  CLOTUREE: "Clôturée",
+  WAITING: "En attente",
+  IN_PROGRESS: "En cours",
+  CLOSED: "Clôturée",
 };
 
 export default function StatusBadge({ statut }: { statut: Statut }) {

@@ -7,17 +7,17 @@
   white-space: nowrap;
 }
 
-.EN_ATTENTE {
+.WAITING {
   color: #6b4500;
   background: #fff1d6;
 }
 
-.EN_COURS {
+.IN_PROGRESS {
   color: #0b4a2a;
   background: #dcf3e5;
 }
 
-.CLOTUREE {
+.CLOSED {
   color: #444;
   background: #e6e6e6;
 }

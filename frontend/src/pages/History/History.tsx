@@ -73,7 +73,7 @@ export default function History() {
       const changed = JSON.parse(frame.body) as Conversation;
       setQueue((current) => {
         const others = current.filter((c) => c.id !== changed.id);
-        if (changed.statut !== "EN_ATTENTE") return others;
+        if (changed.statut !== "WAITING") return others;
         return [...others, changed].sort((a, b) =>
           a.creeLe.localeCompare(b.creeLe),
         );
@@ -112,7 +112,7 @@ export default function History() {
   };
 
   const hasOpenConversation = conversations.some(
-    (c) => c.statut !== "CLOTUREE",
+    (c) => c.statut !== "CLOSED",
   );
 
   return (
