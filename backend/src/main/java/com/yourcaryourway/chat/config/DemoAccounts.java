@@ -19,7 +19,7 @@ public class DemoAccounts implements ApplicationRunner {
 
 	private static final String PASSWORD = "demo1234";
 
-	private record Account(String email, String prenom, String nom, Role role) {
+	private record Account(String email, String firstName, String lastName, Role role) {
 	}
 
 	private static final List<Account> ACCOUNTS = List.of(
@@ -41,7 +41,7 @@ public class DemoAccounts implements ApplicationRunner {
 		for (Account account : ACCOUNTS) {
 			if (!users.existsByEmailIgnoreCase(account.email())) {
 				users.save(new User(account.email(), passwordEncoder.encode(PASSWORD),
-						account.prenom(), account.nom(), account.role()));
+						account.firstName(), account.lastName(), account.role()));
 			}
 		}
 	}

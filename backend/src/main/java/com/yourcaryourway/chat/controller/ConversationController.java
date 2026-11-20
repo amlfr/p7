@@ -12,10 +12,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.yourcaryourway.chat.dto.ConversationVue;
-import com.yourcaryourway.chat.dto.MessageVue;
+import com.yourcaryourway.chat.dto.ConversationView;
+import com.yourcaryourway.chat.dto.MessageView;
 import com.yourcaryourway.chat.entity.User;
-import com.yourcaryourway.chat.service.ActeurService;
+import com.yourcaryourway.chat.service.CurrentUserService;
 import com.yourcaryourway.chat.service.ConversationService;
 
 @RestController
@@ -23,50 +23,50 @@ import com.yourcaryourway.chat.service.ConversationService;
 public class ConversationController {
 
 	private final ConversationService service;
-	private final ActeurService acteurs;
+	private final CurrentUserService currentUsers;
 
-	public ConversationController(ConversationService service, ActeurService acteurs) {
+	public ConversationController(ConversationService service, CurrentUserService currentUsers) {
 		this.service = service;
-		this.acteurs = acteurs;
+		this.currentUsers = currentUsers;
 	}
 
 	@PostMapping
-	public ConversationVue ouvrir(@AuthenticationPrincipal Jwt jwt) {
-		return service.ouvrir(acteur(jwt));
+	public ConversationView open(@AuthenticationPrincipal Jwt jwt) {
+		return service.open(currentUser(jwt));
 	}
 
 	@GetMapping
-	public List<ConversationVue> mesConversations(@AuthenticationPrincipal Jwt jwt) {
-		return service.mesConversations(acteur(jwt));
+	public List<ConversationView> listMine(@AuthenticationPrincipal Jwt jwt) {
+		return service.listMine(currentUser(jwt));
 	}
 
-	@GetMapping("/file-attente")
-	public List<ConversationVue> fileAttente(@AuthenticationPrincipal Jwt jwt) {
-		return service.fileAttente(acteur(jwt));
+	@GetMapping("/queue")
+	public List<ConversationView> queue(@AuthenticationPrincipal Jwt jwt) {
+		return service.queue(currentUser(jwt));
 	}
 
 	@GetMapping("/{id}")
-	public ConversationVue detail(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-		return service.detail(acteur(jwt), id);
+	public ConversationView get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		return service.get(currentUser(jwt), id);
 	}
 
-	@PostMapping("/{id}/prise-en-charge")
-	public ConversationVue prendreEnCharge(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-		return service.prendreEnCharge(acteur(jwt), id);
+	@PostMapping("/{id}/take-over")
+	public ConversationView takeOver(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		return service.takeOver(currentUser(jwt), id);
 	}
 
-	@PostMapping("/{id}/cloture")
-	public ConversationVue cloturer(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-		return service.cloturer(acteur(jwt), id);
+	@PostMapping("/{id}/close")
+	public ConversationView close(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		return service.close(currentUser(jwt), id);
 	}
 
 	@GetMapping("/{id}/messages")
-	public List<MessageVue> messages(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
-			@RequestParam(defaultValue = "0") int apres) {
-		return service.messages(acteur(jwt), id, apres);
+	public List<MessageView> messages(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+			@RequestParam(defaultValue = "0") int after) {
+		return service.messages(currentUser(jwt), id, after);
 	}
 
-	private User acteur(Jwt jwt) {
-		return acteurs.courant(jwt.getSubject());
+	private User currentUser(Jwt jwt) {
+		return currentUsers.resolve(jwt.getSubject());
 	}
 }

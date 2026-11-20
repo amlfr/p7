@@ -12,13 +12,13 @@ import com.yourcaryourway.chat.entity.Message;
 
 public interface MessageRepository extends JpaRepository<Message, Long> {
 
-	@Query("select coalesce(max(m.numero), 0) from Message m where m.conversation.id = :conversationId")
-	int findLastNumero(@Param("conversationId") UUID conversationId);
+	@Query("select coalesce(max(m.number), 0) from Message m where m.conversation.id = :conversationId")
+	int findLastNumber(@Param("conversationId") UUID conversationId);
 
 	@Query("select m from Message m where m.conversation.id = :conversationId and m.clientMessageId = :clientMessageId")
 	Optional<Message> findByClientMessageId(@Param("conversationId") UUID conversationId,
 			@Param("clientMessageId") UUID clientMessageId);
 
-	@Query("select m from Message m where m.conversation.id = :conversationId and m.numero > :apres order by m.numero")
-	List<Message> findAfter(@Param("conversationId") UUID conversationId, @Param("apres") int apres);
+	@Query("select m from Message m where m.conversation.id = :conversationId and m.number > :after order by m.number")
+	List<Message> findAfter(@Param("conversationId") UUID conversationId, @Param("after") int after);
 }

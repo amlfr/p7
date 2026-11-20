@@ -12,14 +12,14 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.yourcaryourway.chat.entity.Conversation;
-import com.yourcaryourway.chat.entity.StatutConversation;
-import com.yourcaryourway.chat.entity.Utilisateur;
+import com.yourcaryourway.chat.entity.ConversationStatus;
+import com.yourcaryourway.chat.entity.User;
 
 import jakarta.persistence.LockModeType;
 
 public interface ConversationRepository extends JpaRepository<Conversation, UUID> {
 
-	/** Verrou de ligne : sérialise la numérotation des messages et la clôture d'une conversation. */
+	/** Row lock: serializes message numbering and closing for one conversation. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select c from Conversation c where c.id = :id")
 	Optional<Conversation> findForUpdate(@Param("id") UUID id);
@@ -31,31 +31,31 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
 
 	@Query("""
 			select c from Conversation c join fetch c.client left join fetch c.agent
-			where c.client.id = :clientId order by c.creeLe desc""")
+			where c.client.id = :clientId order by c.createdAt desc""")
 	List<Conversation> findByClient(@Param("clientId") UUID clientId);
 
 	@Query("""
 			select c from Conversation c join fetch c.client left join fetch c.agent
-			where c.agent.id = :agentId order by c.creeLe desc""")
+			where c.agent.id = :agentId order by c.createdAt desc""")
 	List<Conversation> findByAgent(@Param("agentId") UUID agentId);
 
 	@Query("""
 			select c from Conversation c join fetch c.client
-			where c.statut = :statut order by c.creeLe""")
-	List<Conversation> findByStatutOldestFirst(@Param("statut") StatutConversation statut);
+			where c.status = :status order by c.createdAt""")
+	List<Conversation> findByStatusOldestFirst(@Param("status") ConversationStatus status);
 
 	@Query("""
 			select c from Conversation c join fetch c.client left join fetch c.agent
-			where c.client.id = :clientId and c.statut <> :statut""")
+			where c.client.id = :clientId and c.status <> :closed""")
 	Optional<Conversation> findOpenByClient(@Param("clientId") UUID clientId,
-			@Param("statut") StatutConversation cloturee);
+			@Param("closed") ConversationStatus closed);
 
-	/** Prise en charge atomique : une seule mise à jour peut réussir, donc un seul agent gagne. */
+	/** Atomic takeover: only one update can succeed, so only one agent wins. */
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query("""
 			update Conversation c
-			set c.agent = :agent, c.statut = :nouveau, c.priseEnChargeLe = :quand, c.version = c.version + 1
-			where c.id = :id and c.statut = :attendu""")
-	int prendreEnCharge(@Param("id") UUID id, @Param("agent") Utilisateur agent, @Param("quand") Instant quand,
-			@Param("attendu") StatutConversation attendu, @Param("nouveau") StatutConversation nouveau);
+			set c.agent = :agent, c.status = :next, c.takenOverAt = :at, c.version = c.version + 1
+			where c.id = :id and c.status = :expected""")
+	int takeOver(@Param("id") UUID id, @Param("agent") User agent, @Param("at") Instant at,
+			@Param("expected") ConversationStatus expected, @Param("next") ConversationStatus next);
 }

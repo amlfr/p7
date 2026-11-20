@@ -23,7 +23,6 @@ public class JwtService {
 		this.validity = validity;
 	}
 
-	/** Builds a signed HS256 JWT whose subject is the user's id. */
 	public String generateToken(UUID userId, String name, String role) {
 		Instant now = Instant.now();
 		JwtClaimsSet claims = JwtClaimsSet.builder()
@@ -37,7 +36,6 @@ public class JwtService {
 		return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
 	}
 
-	/** Token lifetime in seconds (the expires_in field of the login response). */
 	public long getExpiresInSeconds() {
 		return validity.toSeconds();
 	}

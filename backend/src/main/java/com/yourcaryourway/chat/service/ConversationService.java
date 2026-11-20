@@ -11,17 +11,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import com.yourcaryourway.chat.dto.ConversationChangee;
-import com.yourcaryourway.chat.dto.ConversationVue;
-import com.yourcaryourway.chat.dto.EnvoiMessage;
-import com.yourcaryourway.chat.dto.MessageEnregistre;
-import com.yourcaryourway.chat.dto.MessageVue;
+import com.yourcaryourway.chat.dto.ConversationChanged;
+import com.yourcaryourway.chat.dto.ConversationView;
+import com.yourcaryourway.chat.dto.SendMessageRequest;
+import com.yourcaryourway.chat.dto.MessageSaved;
+import com.yourcaryourway.chat.dto.MessageView;
 import com.yourcaryourway.chat.entity.Conversation;
 import com.yourcaryourway.chat.entity.Message;
 import com.yourcaryourway.chat.entity.Role;
-import com.yourcaryourway.chat.entity.StatutConversation;
-import com.yourcaryourway.chat.entity.TypeAuteur;
-import com.yourcaryourway.chat.entity.Utilisateur;
+import com.yourcaryourway.chat.entity.ConversationStatus;
+import com.yourcaryourway.chat.entity.AuthorType;
+import com.yourcaryourway.chat.entity.User;
 import com.yourcaryourway.chat.exception.ConflictException;
 import com.yourcaryourway.chat.exception.ForbiddenException;
 import com.yourcaryourway.chat.exception.ResourceNotFoundException;
@@ -36,177 +36,177 @@ public class ConversationService {
 	private final ConversationRepository conversations;
 	private final MessageRepository messages;
 	private final ConversationMapper mapper;
-	private final ApplicationEventPublisher evenements;
+	private final ApplicationEventPublisher events;
 	private final TransactionTemplate transaction;
-	private final int longueurMax;
+	private final int maxLength;
 
 	public ConversationService(ConversationRepository conversations, MessageRepository messages,
-			ConversationMapper mapper, ApplicationEventPublisher evenements, TransactionTemplate transaction,
-			@Value("${app.tchat.message-max-length}") int longueurMax) {
+			ConversationMapper mapper, ApplicationEventPublisher events, TransactionTemplate transaction,
+			@Value("${app.chat.message-max-length}") int maxLength) {
 		this.conversations = conversations;
 		this.messages = messages;
 		this.mapper = mapper;
-		this.evenements = evenements;
+		this.events = events;
 		this.transaction = transaction;
-		this.longueurMax = longueurMax;
+		this.maxLength = maxLength;
 	}
 
 	/**
 	 * Opens a conversation, or returns the one already open: a client has only one at a time.
-	 * Two simultaneous opens are settled by the unique index conversation_ouverte_unique.
+	 * Two simultaneous opens are settled by the unique index conversation_open_unique.
 	 */
-	public ConversationVue ouvrir(Utilisateur client) {
-		exigerRole(client, Role.CLIENT);
+	public ConversationView open(User client) {
+		requireRole(client, Role.CLIENT);
 		try {
 			return transaction.execute(status -> conversations
-					.findOpenByClient(client.getId(), StatutConversation.CLOTUREE)
-					.map(mapper::toVue)
-					.orElseGet(() -> creer(client)));
-		} catch (DataIntegrityViolationException perdue) {
+					.findOpenByClient(client.getId(), ConversationStatus.CLOSED)
+					.map(mapper::toView)
+					.orElseGet(() -> create(client)));
+		} catch (DataIntegrityViolationException lost) {
 			return transaction.execute(status -> conversations
-					.findOpenByClient(client.getId(), StatutConversation.CLOTUREE)
-					.map(mapper::toVue)
-					.orElseThrow(() -> perdue));
+					.findOpenByClient(client.getId(), ConversationStatus.CLOSED)
+					.map(mapper::toView)
+					.orElseThrow(() -> lost));
 		}
 	}
 
-	private ConversationVue creer(Utilisateur client) {
-		Conversation conversation = conversations.saveAndFlush(new Conversation(client, client.getLanguePreferee()));
-		ConversationVue vue = mapper.toVue(conversation);
-		evenements.publishEvent(new ConversationChangee(vue));
-		return vue;
+	private ConversationView create(User client) {
+		Conversation conversation = conversations.saveAndFlush(new Conversation(client, client.getPreferredLanguage()));
+		ConversationView view = mapper.toView(conversation);
+		events.publishEvent(new ConversationChanged(view));
+		return view;
 	}
 
 	@Transactional(readOnly = true)
-	public List<ConversationVue> mesConversations(Utilisateur utilisateur) {
-		List<Conversation> liste = utilisateur.getRole() == Role.AGENT
-				? conversations.findByAgent(utilisateur.getId())
-				: conversations.findByClient(utilisateur.getId());
-		return liste.stream().map(mapper::toVue).toList();
+	public List<ConversationView> listMine(User user) {
+		List<Conversation> list = user.getRole() == Role.AGENT
+				? conversations.findByAgent(user.getId())
+				: conversations.findByClient(user.getId());
+		return list.stream().map(mapper::toView).toList();
 	}
 
 	@Transactional(readOnly = true)
-	public List<ConversationVue> fileAttente(Utilisateur agent) {
-		exigerRole(agent, Role.AGENT);
-		return conversations.findByStatutOldestFirst(StatutConversation.EN_ATTENTE).stream()
-				.map(mapper::toVue).toList();
+	public List<ConversationView> queue(User agent) {
+		requireRole(agent, Role.AGENT);
+		return conversations.findByStatusOldestFirst(ConversationStatus.WAITING).stream()
+				.map(mapper::toView).toList();
 	}
 
 	@Transactional(readOnly = true)
-	public ConversationVue detail(Utilisateur utilisateur, UUID id) {
-		Conversation conversation = conversations.findWithParticipants(id).orElseThrow(this::introuvable);
-		exigerParticipant(utilisateur, conversation);
-		return mapper.toVue(conversation);
+	public ConversationView get(User user, UUID id) {
+		Conversation conversation = conversations.findWithParticipants(id).orElseThrow(this::notFound);
+		requireParticipant(user, conversation);
+		return mapper.toView(conversation);
 	}
 
 	@Transactional
-	public ConversationVue prendreEnCharge(Utilisateur agent, UUID id) {
-		exigerRole(agent, Role.AGENT);
-		int modifiees = conversations.prendreEnCharge(id, agent, Instant.now(),
-				StatutConversation.EN_ATTENTE, StatutConversation.EN_COURS);
-		if (modifiees == 0) {
+	public ConversationView takeOver(User agent, UUID id) {
+		requireRole(agent, Role.AGENT);
+		int updated = conversations.takeOver(id, agent, Instant.now(),
+				ConversationStatus.WAITING, ConversationStatus.IN_PROGRESS);
+		if (updated == 0) {
 			if (!conversations.existsById(id)) {
-				throw introuvable();
+				throw notFound();
 			}
 			throw new ConflictException("Conversation déjà prise en charge ou clôturée");
 		}
-		Conversation conversation = conversations.findWithParticipants(id).orElseThrow(this::introuvable);
-		ajouterMessageSysteme(conversation, "Un agent a rejoint la conversation.");
-		ConversationVue vue = mapper.toVue(conversation);
-		evenements.publishEvent(new ConversationChangee(vue));
-		return vue;
+		Conversation conversation = conversations.findWithParticipants(id).orElseThrow(this::notFound);
+		addSystemMessage(conversation, "Un agent a rejoint la conversation.");
+		ConversationView view = mapper.toView(conversation);
+		events.publishEvent(new ConversationChanged(view));
+		return view;
 	}
 
 	@Transactional
-	public ConversationVue cloturer(Utilisateur agent, UUID id) {
-		exigerRole(agent, Role.AGENT);
-		Conversation conversation = conversations.findForUpdate(id).orElseThrow(this::introuvable);
-		exigerParticipant(agent, conversation);
-		if (conversation.getStatut() == StatutConversation.CLOTUREE) {
+	public ConversationView close(User agent, UUID id) {
+		requireRole(agent, Role.AGENT);
+		Conversation conversation = conversations.findForUpdate(id).orElseThrow(this::notFound);
+		requireParticipant(agent, conversation);
+		if (conversation.getStatus() == ConversationStatus.CLOSED) {
 			throw new ConflictException("Conversation déjà clôturée");
 		}
-		conversation.cloturer(Instant.now());
-		ajouterMessageSysteme(conversation, "La conversation est clôturée.");
-		ConversationVue vue = mapper.toVue(conversation);
-		evenements.publishEvent(new ConversationChangee(vue));
-		return vue;
+		conversation.close(Instant.now());
+		addSystemMessage(conversation, "La conversation est clôturée.");
+		ConversationView view = mapper.toView(conversation);
+		events.publishEvent(new ConversationChanged(view));
+		return view;
 	}
 
 	@Transactional(readOnly = true)
-	public List<MessageVue> messages(Utilisateur utilisateur, UUID id, int apres) {
-		verifierAcces(utilisateur, id);
-		return messages.findAfter(id, apres).stream().map(mapper::toVue).toList();
+	public List<MessageView> messages(User user, UUID id, int after) {
+		checkAccess(user, id);
+		return messages.findAfter(id, after).stream().map(mapper::toView).toList();
 	}
 
 	/** The lock on the conversation guarantees numbering with no gap or duplicate. */
 	@Transactional
-	public MessageVue envoyer(Utilisateur auteur, UUID id, EnvoiMessage envoi) {
-		String contenu = valider(envoi);
-		Conversation conversation = conversations.findForUpdate(id).orElseThrow(this::introuvable);
-		exigerParticipant(auteur, conversation);
+	public MessageView send(User author, UUID id, SendMessageRequest request) {
+		String content = validate(request);
+		Conversation conversation = conversations.findForUpdate(id).orElseThrow(this::notFound);
+		requireParticipant(author, conversation);
 
 		// Resend after a lost ack: re-broadcast the existing message instead of creating a second one.
-		if (envoi.clientMessageId() != null) {
-			var existant = messages.findByClientMessageId(id, envoi.clientMessageId());
-			if (existant.isPresent()) {
-				MessageVue vue = mapper.toVue(existant.get());
-				evenements.publishEvent(new MessageEnregistre(vue));
-				return vue;
+		if (request.clientMessageId() != null) {
+			var existing = messages.findByClientMessageId(id, request.clientMessageId());
+			if (existing.isPresent()) {
+				MessageView view = mapper.toView(existing.get());
+				events.publishEvent(new MessageSaved(view));
+				return view;
 			}
 		}
-		if (conversation.getStatut() == StatutConversation.CLOTUREE) {
+		if (conversation.getStatus() == ConversationStatus.CLOSED) {
 			throw new ConflictException("Conversation clôturée");
 		}
 
-		TypeAuteur type = auteur.getRole() == Role.AGENT ? TypeAuteur.AGENT : TypeAuteur.CLIENT;
-		return enregistrer(conversation, auteur, type, MasqueCarte.masquer(contenu), envoi.clientMessageId());
+		AuthorType type = author.getRole() == Role.AGENT ? AuthorType.AGENT : AuthorType.CLIENT;
+		return save(conversation, author, type, CardMasker.mask(content), request.clientMessageId());
 	}
 
 	/** Allows reading and subscribing: the conversation's client or the agent who took it over. */
 	@Transactional(readOnly = true)
-	public void verifierAcces(Utilisateur utilisateur, UUID id) {
-		exigerParticipant(utilisateur, conversations.findById(id).orElseThrow(this::introuvable));
+	public void checkAccess(User user, UUID id) {
+		requireParticipant(user, conversations.findById(id).orElseThrow(this::notFound));
 	}
 
-	private void ajouterMessageSysteme(Conversation conversation, String contenu) {
-		enregistrer(conversation, null, TypeAuteur.SYSTEME, contenu, null);
+	private void addSystemMessage(Conversation conversation, String content) {
+		save(conversation, null, AuthorType.SYSTEM, content, null);
 	}
 
-	private MessageVue enregistrer(Conversation conversation, Utilisateur auteur, TypeAuteur type, String contenu,
+	private MessageView save(Conversation conversation, User author, AuthorType type, String content,
 			UUID clientMessageId) {
-		int numero = messages.findLastNumero(conversation.getId()) + 1;
-		Message message = messages.save(new Message(conversation, numero, auteur, type, contenu, clientMessageId));
-		MessageVue vue = mapper.toVue(message);
-		evenements.publishEvent(new MessageEnregistre(vue));
-		return vue;
+		int number = messages.findLastNumber(conversation.getId()) + 1;
+		Message message = messages.save(new Message(conversation, number, author, type, content, clientMessageId));
+		MessageView view = mapper.toView(message);
+		events.publishEvent(new MessageSaved(view));
+		return view;
 	}
 
-	private String valider(EnvoiMessage envoi) {
-		String contenu = envoi.contenu() == null ? "" : envoi.contenu().strip();
-		if (contenu.isEmpty()) {
+	private String validate(SendMessageRequest request) {
+		String content = request.content() == null ? "" : request.content().strip();
+		if (content.isEmpty()) {
 			throw new ValidationException("Le message est vide");
 		}
-		if (contenu.length() > longueurMax) {
-			throw new ValidationException("Le message dépasse " + longueurMax + " caractères");
+		if (content.length() > maxLength) {
+			throw new ValidationException("Le message dépasse " + maxLength + " caractères");
 		}
-		return contenu;
+		return content;
 	}
 
-	private void exigerRole(Utilisateur utilisateur, Role role) {
-		if (utilisateur.getRole() != role) {
+	private void requireRole(User user, Role role) {
+		if (user.getRole() != role) {
 			throw new ForbiddenException("Action non autorisée pour ce rôle");
 		}
 	}
 
-	private void exigerParticipant(Utilisateur utilisateur, Conversation conversation) {
-		boolean client = conversation.getClient().getId().equals(utilisateur.getId());
-		boolean agent = conversation.getAgent() != null && conversation.getAgent().getId().equals(utilisateur.getId());
+	private void requireParticipant(User user, Conversation conversation) {
+		boolean client = conversation.getClient().getId().equals(user.getId());
+		boolean agent = conversation.getAgent() != null && conversation.getAgent().getId().equals(user.getId());
 		if (!client && !agent) {
 			throw new ForbiddenException("Accès refusé à cette conversation");
 		}
 	}
 
-	private ResourceNotFoundException introuvable() {
+	private ResourceNotFoundException notFound() {
 		return new ResourceNotFoundException("Conversation introuvable");
 	}
 }

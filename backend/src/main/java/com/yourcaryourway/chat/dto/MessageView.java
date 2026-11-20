@@ -6,13 +6,13 @@ import java.util.UUID;
 import com.yourcaryourway.chat.entity.AuthorType;
 
 /** Message as exposed by the REST API and the real-time broadcasts. */
-public record MessageVue(
+public record MessageView(
 		long id,
 		UUID conversationId,
-		int numero,
-		AuthorType typeAuteur,
-		UUID auteurId,
-		String contenu,
+		int number,
+		AuthorType authorType,
+		UUID authorId,
+		String content,
 		UUID clientMessageId,
-		Instant envoyeLe) {
+		Instant sentAt) {
 }

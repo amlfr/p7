@@ -92,10 +92,6 @@ public class Conversation {
 		return agent;
 	}
 
-	public UUID getReservationId() {
-		return reservationId;
-	}
-
 	public String getLanguage() {
 		return language;
 	}

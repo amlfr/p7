@@ -2,30 +2,30 @@ package com.yourcaryourway.chat.mapper;
 
 import org.springframework.stereotype.Component;
 
-import com.yourcaryourway.chat.dto.ConversationVue;
-import com.yourcaryourway.chat.dto.MessageVue;
+import com.yourcaryourway.chat.dto.ConversationView;
+import com.yourcaryourway.chat.dto.MessageView;
 import com.yourcaryourway.chat.entity.Conversation;
 import com.yourcaryourway.chat.entity.Message;
-import com.yourcaryourway.chat.entity.Utilisateur;
+import com.yourcaryourway.chat.entity.User;
 
 /** Turns entities into the DTOs the API returns. */
 @Component
 public class ConversationMapper {
 
-	public ConversationVue toVue(Conversation c) {
-		Utilisateur agent = c.getAgent();
-		return new ConversationVue(c.getId(), c.getStatut(), c.getClient().getId(), nomComplet(c.getClient()),
-				agent == null ? null : agent.getId(), agent == null ? null : nomComplet(agent),
-				c.getLangue(), c.getCreeLe(), c.getPriseEnChargeLe(), c.getClotureeLe());
+	public ConversationView toView(Conversation c) {
+		User agent = c.getAgent();
+		return new ConversationView(c.getId(), c.getStatus(), c.getClient().getId(), fullName(c.getClient()),
+				agent == null ? null : agent.getId(), agent == null ? null : fullName(agent),
+				c.getLanguage(), c.getCreatedAt(), c.getTakenOverAt(), c.getClosedAt());
 	}
 
-	public MessageVue toVue(Message m) {
-		return new MessageVue(m.getId(), m.getConversation().getId(), m.getNumero(), m.getTypeAuteur(),
-				m.getAuteur() == null ? null : m.getAuteur().getId(), m.getContenu(), m.getClientMessageId(),
-				m.getEnvoyeLe());
+	public MessageView toView(Message m) {
+		return new MessageView(m.getId(), m.getConversation().getId(), m.getNumber(), m.getAuthorType(),
+				m.getAuthor() == null ? null : m.getAuthor().getId(), m.getContent(), m.getClientMessageId(),
+				m.getSentAt());
 	}
 
-	private String nomComplet(Utilisateur u) {
-		return u.getPrenom() + " " + u.getNom();
+	private String fullName(User u) {
+		return u.getFirstName() + " " + u.getLastName();
 	}
 }

@@ -20,9 +20,9 @@ import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Component;
 
 import com.yourcaryourway.chat.entity.Role;
-import com.yourcaryourway.chat.entity.Utilisateur;
+import com.yourcaryourway.chat.entity.User;
 import com.yourcaryourway.chat.exception.ChatException;
-import com.yourcaryourway.chat.service.ActeurService;
+import com.yourcaryourway.chat.service.CurrentUserService;
 import com.yourcaryourway.chat.service.ConversationService;
 
 /**
@@ -32,25 +32,25 @@ import com.yourcaryourway.chat.service.ConversationService;
 @Component
 public class StompAuthInterceptor implements ChannelInterceptor {
 
-	private static final String EXPIRATION = "expiration-jeton";
+	private static final String EXPIRATION = "token-expiry";
 	private static final String BEARER = "Bearer ";
 	private static final Pattern TOPIC_CONVERSATION = Pattern
-			.compile("^/topic/conversations/([0-9a-fA-F-]{36})/(messages|etat)$");
-	private static final String TOPIC_FILE_ATTENTE = "/topic/file-attente";
-	private static final String QUEUE_ERREURS = "/user/queue/erreurs";
-	private static final String PREFIXE_APPLICATION = "/app/";
+			.compile("^/topic/conversations/([0-9a-fA-F-]{36})/(messages|status)$");
+	private static final String TOPIC_QUEUE = "/topic/queue";
+	private static final String QUEUE_ERRORS = "/user/queue/errors";
+	private static final String APP_PREFIX = "/app/";
 
-	private final JwtDecoder decodeur;
-	private final ActeurService acteurs;
+	private final JwtDecoder decoder;
+	private final CurrentUserService currentUsers;
 	private final ConversationService conversations;
 
-	public StompAuthInterceptor(JwtDecoder decodeur, ActeurService acteurs, ConversationService conversations) {
-		this.decodeur = decodeur;
-		this.acteurs = acteurs;
+	public StompAuthInterceptor(JwtDecoder decoder, CurrentUserService currentUsers, ConversationService conversations) {
+		this.decoder = decoder;
+		this.currentUsers = currentUsers;
 		this.conversations = conversations;
 	}
 
-	private record Connecte(String name) implements Principal {
+	private record AuthenticatedUser(String name) implements Principal {
 		@Override
 		public String getName() {
 			return name;
@@ -59,57 +59,57 @@ public class StompAuthInterceptor implements ChannelInterceptor {
 
 	@Override
 	public Message<?> preSend(Message<?> message, MessageChannel channel) {
-		StompHeaderAccessor entetes = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
-		if (entetes == null || entetes.getCommand() == null) {
+		StompHeaderAccessor headers = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
+		if (headers == null || headers.getCommand() == null) {
 			return message;
 		}
-		StompCommand commande = entetes.getCommand();
-		if (commande == StompCommand.CONNECT || commande == StompCommand.STOMP) {
-			connecter(entetes);
-		} else if (commande == StompCommand.SUBSCRIBE) {
-			autoriserAbonnement(entetes, verifierSession(entetes));
-		} else if (commande == StompCommand.SEND) {
-			verifierSession(entetes);
-			autoriserEnvoi(entetes);
+		StompCommand command = headers.getCommand();
+		if (command == StompCommand.CONNECT || command == StompCommand.STOMP) {
+			connect(headers);
+		} else if (command == StompCommand.SUBSCRIBE) {
+			authorizeSubscribe(headers, checkSession(headers));
+		} else if (command == StompCommand.SEND) {
+			checkSession(headers);
+			authorizeSend(headers);
 		}
 		return message;
 	}
 
-	private void connecter(StompHeaderAccessor entetes) {
-		String autorisation = entetes.getFirstNativeHeader("Authorization");
-		if (autorisation == null || !autorisation.startsWith(BEARER)) {
+	private void connect(StompHeaderAccessor headers) {
+		String authorization = headers.getFirstNativeHeader("Authorization");
+		if (authorization == null || !authorization.startsWith(BEARER)) {
 			throw new MessagingException("Jeton manquant");
 		}
-		Jwt jeton;
+		Jwt jwt;
 		try {
-			jeton = decodeur.decode(autorisation.substring(BEARER.length()));
+			jwt = decoder.decode(authorization.substring(BEARER.length()));
 		} catch (JwtException e) {
 			throw new MessagingException("Jeton invalide");
 		}
-		acteur(jeton.getSubject());
-		attributs(entetes).put(EXPIRATION, jeton.getExpiresAt());
-		entetes.setUser(new Connecte(jeton.getSubject()));
+		resolveUser(jwt.getSubject());
+		sessionAttributes(headers).put(EXPIRATION, jwt.getExpiresAt());
+		headers.setUser(new AuthenticatedUser(jwt.getSubject()));
 	}
 
 	/** Re-checks the session on each frame: token still valid and user still exists. */
-	private Utilisateur verifierSession(StompHeaderAccessor entetes) {
-		if (entetes.getUser() == null) {
+	private User checkSession(StompHeaderAccessor headers) {
+		if (headers.getUser() == null) {
 			throw new MessagingException("Session non authentifiée");
 		}
-		Instant expiration = (Instant) attributs(entetes).get(EXPIRATION);
+		Instant expiration = (Instant) sessionAttributes(headers).get(EXPIRATION);
 		if (expiration == null || !Instant.now().isBefore(expiration)) {
 			throw new MessagingException("Jeton expiré");
 		}
-		return acteur(entetes.getUser().getName());
+		return resolveUser(headers.getUser().getName());
 	}
 
-	private void autoriserAbonnement(StompHeaderAccessor entetes, Utilisateur utilisateur) {
-		String destination = String.valueOf(entetes.getDestination());
-		if (QUEUE_ERREURS.equals(destination)) {
+	private void authorizeSubscribe(StompHeaderAccessor headers, User user) {
+		String destination = String.valueOf(headers.getDestination());
+		if (QUEUE_ERRORS.equals(destination)) {
 			return;
 		}
-		if (TOPIC_FILE_ATTENTE.equals(destination)) {
-			if (utilisateur.getRole() != Role.AGENT) {
+		if (TOPIC_QUEUE.equals(destination)) {
+			if (user.getRole() != Role.AGENT) {
 				throw new MessagingException("File d'attente réservée aux agents");
 			}
 			return;
@@ -119,33 +119,33 @@ public class StompAuthInterceptor implements ChannelInterceptor {
 			throw new MessagingException("Destination non autorisée");
 		}
 		try {
-			conversations.verifierAcces(utilisateur, UUID.fromString(topic.group(1)));
+			conversations.checkAccess(user, UUID.fromString(topic.group(1)));
 		} catch (ChatException | IllegalArgumentException e) {
 			throw new MessagingException("Accès refusé à cette conversation");
 		}
 	}
 
 	/** Only the controller may publish: a direct SEND to /topic would impersonate the server to subscribers. */
-	private void autoriserEnvoi(StompHeaderAccessor entetes) {
-		String destination = entetes.getDestination();
-		if (destination == null || !destination.startsWith(PREFIXE_APPLICATION)) {
+	private void authorizeSend(StompHeaderAccessor headers) {
+		String destination = headers.getDestination();
+		if (destination == null || !destination.startsWith(APP_PREFIX)) {
 			throw new MessagingException("Destination non autorisée");
 		}
 	}
 
-	private Utilisateur acteur(String sujet) {
+	private User resolveUser(String subject) {
 		try {
-			return acteurs.courant(sujet);
+			return currentUsers.resolve(subject);
 		} catch (ChatException e) {
 			throw new MessagingException("Utilisateur inconnu");
 		}
 	}
 
-	private Map<String, Object> attributs(StompHeaderAccessor entetes) {
-		Map<String, Object> attributs = entetes.getSessionAttributes();
-		if (attributs == null) {
+	private Map<String, Object> sessionAttributes(StompHeaderAccessor headers) {
+		Map<String, Object> attributes = headers.getSessionAttributes();
+		if (attributes == null) {
 			throw new MessagingException("Session WebSocket absente");
 		}
-		return attributs;
+		return attributes;
 	}
 }

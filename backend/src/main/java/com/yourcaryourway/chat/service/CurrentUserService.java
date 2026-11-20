@@ -4,32 +4,32 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
-import com.yourcaryourway.chat.entity.Utilisateur;
+import com.yourcaryourway.chat.entity.User;
 import com.yourcaryourway.chat.exception.UnauthorizedException;
-import com.yourcaryourway.chat.repository.UtilisateurRepository;
+import com.yourcaryourway.chat.repository.UserRepository;
 
 /**
  * Finds the user behind a valid token. A well-signed token whose user no longer exists is refused (401),
  * and the role that counts is the one in the database, not the one in the token.
  */
 @Service
-public class ActeurService {
+public class CurrentUserService {
 
-	private final UtilisateurRepository utilisateurs;
+	private final UserRepository users;
 
-	public ActeurService(UtilisateurRepository utilisateurs) {
-		this.utilisateurs = utilisateurs;
+	public CurrentUserService(UserRepository users) {
+		this.users = users;
 	}
 
-	public Utilisateur courant(String sujet) {
+	public User resolve(String subject) {
 		try {
-			return utilisateurs.findById(UUID.fromString(sujet)).orElseThrow(ActeurService::inconnu);
+			return users.findById(UUID.fromString(subject)).orElseThrow(CurrentUserService::unknownUser);
 		} catch (IllegalArgumentException e) {
-			throw inconnu();
+			throw unknownUser();
 		}
 	}
 
-	private static UnauthorizedException inconnu() {
+	private static UnauthorizedException unknownUser() {
 		return new UnauthorizedException("Utilisateur inconnu");
 	}
 }

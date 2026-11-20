@@ -6,15 +6,15 @@ import java.util.UUID;
 import com.yourcaryourway.chat.entity.ConversationStatus;
 
 /** Conversation as exposed by the REST API and the real-time broadcasts. */
-public record ConversationVue(
+public record ConversationView(
 		UUID id,
-		ConversationStatus statut,
+		ConversationStatus status,
 		UUID clientId,
-		String clientNom,
+		String clientName,
 		UUID agentId,
-		String agentNom,
-		String langue,
-		Instant creeLe,
-		Instant priseEnChargeLe,
-		Instant clotureeLe) {
+		String agentName,
+		String language,
+		Instant createdAt,
+		Instant takenOverAt,
+		Instant closedAt) {
 }

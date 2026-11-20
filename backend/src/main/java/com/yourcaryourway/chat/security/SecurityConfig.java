@@ -47,7 +47,7 @@ public class SecurityConfig {
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
 						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-						.requestMatchers(HttpMethod.POST, "/api/auth/connexion").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
 						.requestMatchers("/ws/**").permitAll()
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter)))
@@ -63,8 +63,8 @@ public class SecurityConfig {
 	SecretKey jwtKey(@Value("${app.jwt.secret:}") String secret) {
 		byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
 		if (bytes.length < MIN_SECRET_BYTES) {
-			throw new IllegalStateException("JWT_SECRET manquant ou trop court (au moins " + MIN_SECRET_BYTES
-					+ " octets). En développement local, lancer avec le profil dev.");
+			throw new IllegalStateException("JWT_SECRET missing or too short (at least " + MIN_SECRET_BYTES
+					+ " bytes). For local development, run with the dev profile.");
 		}
 		return new SecretKeySpec(bytes, "HmacSHA256");
 	}
@@ -86,7 +86,7 @@ public class SecurityConfig {
 			String role = jwt.getClaimAsString("role");
 			return role != null && KNOWN_ROLES.contains(role)
 					? OAuth2TokenValidatorResult.success()
-					: OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Rôle absent ou inconnu", null));
+					: OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Missing or unknown role", null));
 		};
 	}
 

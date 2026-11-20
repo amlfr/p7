@@ -13,35 +13,35 @@ import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.annotation.SendToUser;
 import org.springframework.stereotype.Controller;
 
-import com.yourcaryourway.chat.dto.EnvoiMessage;
-import com.yourcaryourway.chat.dto.ErreurStomp;
+import com.yourcaryourway.chat.dto.SendMessageRequest;
+import com.yourcaryourway.chat.dto.StompError;
 import com.yourcaryourway.chat.exception.ChatException;
-import com.yourcaryourway.chat.service.ActeurService;
+import com.yourcaryourway.chat.service.CurrentUserService;
 import com.yourcaryourway.chat.service.ConversationService;
 
 /**
  * Sends a message over STOMP. The confirmation is the message's broadcast (with its clientMessageId);
- * an error goes back to the sending session only, on /user/queue/erreurs.
+ * an error goes back to the sending session only, on /user/queue/errors.
  */
 @Controller
 public class MessageStompController {
 
 	private static final Logger LOG = LoggerFactory.getLogger(MessageStompController.class);
-	private static final String ERREURS = "/queue/erreurs";
+	private static final String ERRORS = "/queue/errors";
 
 	private final ConversationService service;
-	private final ActeurService acteurs;
+	private final CurrentUserService currentUsers;
 
-	public MessageStompController(ConversationService service, ActeurService acteurs) {
+	public MessageStompController(ConversationService service, CurrentUserService currentUsers) {
 		this.service = service;
-		this.acteurs = acteurs;
+		this.currentUsers = currentUsers;
 	}
 
-	private static final class EnvoiRefuse extends RuntimeException {
+	private static final class SendRefused extends RuntimeException {
 		private final int status;
 		private final UUID clientMessageId;
 
-		EnvoiRefuse(ChatException cause, UUID clientMessageId) {
+		SendRefused(ChatException cause, UUID clientMessageId) {
 			super(cause.getMessage(), cause);
 			this.status = cause.getStatus().value();
 			this.clientMessageId = clientMessageId;
@@ -49,31 +49,31 @@ public class MessageStompController {
 	}
 
 	@MessageMapping("/conversations/{id}/messages")
-	public void envoyer(@DestinationVariable UUID id, @Payload EnvoiMessage envoi, Principal principal) {
+	public void send(@DestinationVariable UUID id, @Payload SendMessageRequest request, Principal principal) {
 		try {
-			service.envoyer(acteurs.courant(principal.getName()), id, envoi);
+			service.send(currentUsers.resolve(principal.getName()), id, request);
 		} catch (ChatException e) {
-			throw new EnvoiRefuse(e, envoi.clientMessageId());
+			throw new SendRefused(e, request.clientMessageId());
 		}
 	}
 
 	@MessageExceptionHandler
-	@SendToUser(destinations = ERREURS, broadcast = false)
-	public ErreurStomp surRefus(EnvoiRefuse e) {
-		return new ErreurStomp(e.status, e.getMessage(), e.clientMessageId);
+	@SendToUser(destinations = ERRORS, broadcast = false)
+	public StompError onRefused(SendRefused e) {
+		return new StompError(e.status, e.getMessage(), e.clientMessageId);
 	}
 
 	/** Unreadable JSON: without this answer, the message would stay "sending" on the client forever. */
 	@MessageExceptionHandler
-	@SendToUser(destinations = ERREURS, broadcast = false)
-	public ErreurStomp surMessageIllisible(MessageConversionException e) {
-		return new ErreurStomp(400, "Message illisible", null);
+	@SendToUser(destinations = ERRORS, broadcast = false)
+	public StompError onUnreadable(MessageConversionException e) {
+		return new StompError(400, "Message illisible", null);
 	}
 
 	@MessageExceptionHandler
-	@SendToUser(destinations = ERREURS, broadcast = false)
-	public ErreurStomp surErreur(Exception e) {
-		LOG.error("Échec de l'envoi STOMP", e);
-		return new ErreurStomp(500, "Erreur du serveur, réessayez", null);
+	@SendToUser(destinations = ERRORS, broadcast = false)
+	public StompError onError(Exception e) {
+		LOG.error("Échec de l'request STOMP", e);
+		return new StompError(500, "Erreur du serveur, réessayez", null);
 	}
 }

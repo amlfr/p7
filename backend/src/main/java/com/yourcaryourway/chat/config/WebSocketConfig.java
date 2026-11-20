@@ -17,30 +17,30 @@ import com.yourcaryourway.chat.security.StompAuthInterceptor;
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
-	private static final long BATTEMENT_MS = 10_000;
+	private static final long HEARTBEAT_MS = 10_000;
 
-	private final StompAuthInterceptor authentification;
-	private final TaskScheduler planificateur;
-	private final String[] originesAutorisees;
+	private final StompAuthInterceptor stompAuth;
+	private final TaskScheduler scheduler;
+	private final String[] allowedOrigins;
 
-	public WebSocketConfig(StompAuthInterceptor authentification,
-			@Lazy @Qualifier("messageBrokerTaskScheduler") TaskScheduler planificateur,
-			@Value("${app.tchat.allowed-origins}") String[] originesAutorisees) {
-		this.authentification = authentification;
-		this.planificateur = planificateur;
-		this.originesAutorisees = originesAutorisees;
+	public WebSocketConfig(StompAuthInterceptor stompAuth,
+			@Lazy @Qualifier("messageBrokerTaskScheduler") TaskScheduler scheduler,
+			@Value("${app.chat.allowed-origins}") String[] allowedOrigins) {
+		this.stompAuth = stompAuth;
+		this.scheduler = scheduler;
+		this.allowedOrigins = allowedOrigins;
 	}
 
 	@Override
 	public void registerStompEndpoints(StompEndpointRegistry registry) {
-		registry.addEndpoint("/ws").setAllowedOriginPatterns(originesAutorisees);
+		registry.addEndpoint("/ws").setAllowedOriginPatterns(allowedOrigins);
 	}
 
 	@Override
 	public void configureMessageBroker(MessageBrokerRegistry registry) {
 		registry.enableSimpleBroker("/topic", "/queue")
-				.setHeartbeatValue(new long[] { BATTEMENT_MS, BATTEMENT_MS })
-				.setTaskScheduler(planificateur);
+				.setHeartbeatValue(new long[] { HEARTBEAT_MS, HEARTBEAT_MS })
+				.setTaskScheduler(scheduler);
 		registry.setApplicationDestinationPrefixes("/app");
 		registry.setUserDestinationPrefix("/user");
 		registry.setPreservePublishOrder(true);
@@ -48,6 +48,6 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
 	@Override
 	public void configureClientInboundChannel(ChannelRegistration registration) {
-		registration.interceptors(authentification);
+		registration.interceptors(stompAuth);
 	}
 }
