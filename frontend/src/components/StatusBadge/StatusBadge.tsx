@@ -1,16 +1,16 @@
-import type { Statut } from "../../api/conversations";
+import type { ConversationStatus } from "../../api/conversations";
 import styles from "./StatusBadge.module.css";
 
-const LABELS: Record<Statut, string> = {
+const LABELS: Record<ConversationStatus, string> = {
   WAITING: "En attente",
   IN_PROGRESS: "En cours",
   CLOSED: "Clôturée",
 };
 
-export default function StatusBadge({ statut }: { statut: Statut }) {
+export default function StatusBadge({ status }: { status: ConversationStatus }) {
   return (
-    <span className={`${styles.badge} ${styles[statut]}`}>
-      {LABELS[statut]}
+    <span className={`${styles.badge} ${styles[status]}`}>
+      {LABELS[status]}
     </span>
   );
 }

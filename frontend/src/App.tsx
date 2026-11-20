@@ -1,5 +1,6 @@
 import { Link, Navigate, Outlet, Route, Routes } from "react-router";
-import { ErrorBoundary, Header, RequireAuth } from "./components";
+import { ErrorBoundary, Header } from "./components";
+import RequireAuth from "./guards/RequireAuth";
 import { Chat, History, Login } from "./pages";
 import styles from "./App.module.css";
 

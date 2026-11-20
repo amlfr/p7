@@ -26,7 +26,7 @@ import styles from "./Chat.module.css";
 /** A message typed here and not yet confirmed by its broadcast. */
 interface PendingMessage {
   id: string;
-  contenu: string;
+  content: string;
   failed: boolean;
   error?: string;
 }
@@ -47,23 +47,23 @@ export default function Chat() {
   const [draft, setDraft] = useState("");
   const [loadError, setLoadError] = useState("");
   const [notice, setNotice] = useState("");
-  const lastNumero = useRef(0);
+  const lastNumber = useRef(0);
   const bottom = useRef<HTMLDivElement>(null);
 
   const loaded = conversation !== null;
-  const closed = conversation?.statut === "CLOSED";
+  const closed = conversation?.status === "CLOSED";
 
   /** Merges received messages by number (no duplicate, always in order) and confirms pending ones. */
   const merge = useCallback((incoming: Message[]) => {
     if (incoming.length === 0) return;
-    lastNumero.current = Math.max(
-      lastNumero.current,
-      ...incoming.map((m) => m.numero),
+    lastNumber.current = Math.max(
+      lastNumber.current,
+      ...incoming.map((m) => m.number),
     );
     setMessages((current) => {
-      const byNumero = new Map(current.map((m) => [m.numero, m]));
-      incoming.forEach((m) => byNumero.set(m.numero, m));
-      return [...byNumero.values()].sort((a, b) => a.numero - b.numero);
+      const byNumber = new Map(current.map((m) => [m.number, m]));
+      incoming.forEach((m) => byNumber.set(m.number, m));
+      return [...byNumber.values()].sort((a, b) => a.number - b.number);
     });
     const confirmed = new Set(incoming.map((m) => m.clientMessageId));
     setPending((list) => list.filter((p) => !confirmed.has(p.id)));
@@ -108,10 +108,10 @@ export default function Chat() {
       client.subscribe(`/topic/conversations/${id}/messages`, (frame) => {
         merge([JSON.parse(frame.body) as Message]);
       }),
-      client.subscribe(`/topic/conversations/${id}/etat`, (frame) => {
+      client.subscribe(`/topic/conversations/${id}/status`, (frame) => {
         setConversation(JSON.parse(frame.body) as Conversation);
       }),
-      client.subscribe("/user/queue/erreurs", (frame) => {
+      client.subscribe("/user/queue/errors", (frame) => {
         const error = JSON.parse(frame.body) as StompError;
         if (error.clientMessageId) {
           markFailed(error.clientMessageId, error.message);
@@ -121,7 +121,7 @@ export default function Chat() {
       }),
     ];
     if (generation > 1) {
-      listMessages(token, id, lastNumero.current).then(merge, () => undefined);
+      listMessages(token, id, lastNumber.current).then(merge, () => undefined);
       getConversation(token, id).then(setConversation, () => undefined);
     }
     return () => safeUnsubscribe(client, subscriptions);
@@ -131,19 +131,19 @@ export default function Chat() {
   // Runs again on reconnection, which resends the unconfirmed message (safe: sending is idempotent).
   const next = pending.find((p) => !p.failed);
   const nextId = next?.id;
-  const nextContenu = next?.contenu;
+  const nextContent = next?.content;
   useEffect(() => {
     if (!client || !connected || !nextId) return;
     client.publish({
       destination: `/app/conversations/${id}/messages`,
-      body: JSON.stringify({ contenu: nextContenu, clientMessageId: nextId }),
+      body: JSON.stringify({ content: nextContent, clientMessageId: nextId }),
     });
     const timer = setTimeout(
       () => markFailed(nextId, "Pas de confirmation du serveur"),
       ACK_TIMEOUT_MS,
     );
     return () => clearTimeout(timer);
-  }, [client, connected, generation, id, nextId, nextContenu, markFailed]);
+  }, [client, connected, generation, id, nextId, nextContent, markFailed]);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
@@ -151,11 +151,11 @@ export default function Chat() {
 
   const send = (event?: FormEvent) => {
     event?.preventDefault();
-    const contenu = draft.trim();
-    if (!contenu || contenu.length > MESSAGE_MAX_LENGTH || closed) return;
+    const content = draft.trim();
+    if (!content || content.length > MESSAGE_MAX_LENGTH || closed) return;
     setPending((list) => [
       ...list,
-      { id: crypto.randomUUID(), contenu, failed: false },
+      { id: crypto.randomUUID(), content, failed: false },
     ]);
     setDraft("");
   };
@@ -208,8 +208,8 @@ export default function Chat() {
   }
 
   const title = isAgent
-    ? conversation.clientNom
-    : (conversation.agentNom ?? "En attente d'un agent");
+    ? conversation.clientName
+    : (conversation.agentName ?? "En attente d'un agent");
   const tooLong = draft.trim().length > MESSAGE_MAX_LENGTH;
 
   return (
@@ -220,8 +220,8 @@ export default function Chat() {
         </Link>
         <div className={styles.titleRow}>
           <h1 className={styles.title}>{title}</h1>
-          <StatusBadge statut={conversation.statut} />
-          {isAgent && conversation.statut === "IN_PROGRESS" && (
+          <StatusBadge status={conversation.status} />
+          {isAgent && conversation.status === "IN_PROGRESS" && (
             <Button type="button" className={styles.close} onClick={close}>
               Clôturer
             </Button>
@@ -254,19 +254,19 @@ export default function Chat() {
           </p>
         )}
         {messages.map((m) =>
-          m.typeAuteur === "SYSTEM" ? (
-            <p key={m.numero} className={styles.system}>
-              {m.contenu}
+          m.authorType === "SYSTEM" ? (
+            <p key={m.number} className={styles.system}>
+              {m.content}
             </p>
           ) : (
             <div
-              key={m.numero}
+              key={m.number}
               className={`${styles.bubble} ${
-                m.typeAuteur === role ? styles.mine : styles.theirs
+                m.authorType === role ? styles.mine : styles.theirs
               }`}
             >
-              <span className={styles.text}>{m.contenu}</span>
-              <span className={styles.meta}>{formatTime(m.envoyeLe)}</span>
+              <span className={styles.text}>{m.content}</span>
+              <span className={styles.meta}>{formatTime(m.sentAt)}</span>
             </div>
           ),
         )}
@@ -277,7 +277,7 @@ export default function Chat() {
               p.failed ? styles.failed : ""
             }`}
           >
-            <span className={styles.text}>{p.contenu}</span>
+            <span className={styles.text}>{p.content}</span>
             {p.failed ? (
               <span className={styles.meta}>
                 Non envoyé : {p.error}.{" "}

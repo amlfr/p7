@@ -1,33 +1,33 @@
 import { apiFetch } from "./client";
 
-export type Statut = "WAITING" | "IN_PROGRESS" | "CLOSED";
-export type TypeAuteur = "CLIENT" | "AGENT" | "SYSTEM";
+export type ConversationStatus = "WAITING" | "IN_PROGRESS" | "CLOSED";
+export type AuthorType = "CLIENT" | "AGENT" | "SYSTEM";
 
 export interface Conversation {
   id: string;
-  statut: Statut;
+  status: ConversationStatus;
   clientId: string;
-  clientNom: string;
+  clientName: string;
   agentId: string | null;
-  agentNom: string | null;
-  langue: string;
-  creeLe: string;
-  priseEnChargeLe: string | null;
-  clotureeLe: string | null;
+  agentName: string | null;
+  language: string;
+  createdAt: string;
+  takenOverAt: string | null;
+  closedAt: string | null;
 }
 
 export interface Message {
   id: number;
   conversationId: string;
-  numero: number;
-  typeAuteur: TypeAuteur;
-  auteurId: string | null;
-  contenu: string;
+  number: number;
+  authorType: AuthorType;
+  authorId: string | null;
+  content: string;
   clientMessageId: string | null;
-  envoyeLe: string;
+  sentAt: string;
 }
 
-/** Error sent back on /user/queue/erreurs. */
+/** Error sent back on /user/queue/errors. */
 export interface StompError {
   status: number;
   message: string;
@@ -43,7 +43,7 @@ export function listMyConversations(token: string): Promise<Conversation[]> {
 }
 
 export function listQueue(token: string): Promise<Conversation[]> {
-  return apiFetch<Conversation[]>(`${BASE}/file-attente`, { token });
+  return apiFetch<Conversation[]>(`${BASE}/queue`, { token });
 }
 
 export function getConversation(
@@ -62,7 +62,7 @@ export function takeOverConversation(
   token: string,
   id: string,
 ): Promise<Conversation> {
-  return apiFetch<Conversation>(`${BASE}/${id}/prise-en-charge`, {
+  return apiFetch<Conversation>(`${BASE}/${id}/take-over`, {
     method: "POST",
     token,
   });
@@ -72,7 +72,7 @@ export function closeConversation(
   token: string,
   id: string,
 ): Promise<Conversation> {
-  return apiFetch<Conversation>(`${BASE}/${id}/cloture`, {
+  return apiFetch<Conversation>(`${BASE}/${id}/close`, {
     method: "POST",
     token,
   });
@@ -84,7 +84,7 @@ export function listMessages(
   id: string,
   after: number,
 ): Promise<Message[]> {
-  return apiFetch<Message[]>(`${BASE}/${id}/messages?apres=${after}`, {
+  return apiFetch<Message[]>(`${BASE}/${id}/messages?after=${after}`, {
     token,
   });
 }

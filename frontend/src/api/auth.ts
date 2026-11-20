@@ -22,7 +22,7 @@ export function decodeToken(token: string): {
 }
 
 export function login(email: string, password: string): Promise<TokenResponse> {
-  return apiFetch<TokenResponse>("/api/auth/connexion", {
+  return apiFetch<TokenResponse>("/api/auth/login", {
     method: "POST",
     json: { email, password },
   });

@@ -3,5 +3,4 @@ export { default as Button } from "./Button/Button";
 export { default as ErrorBoundary } from "./ErrorBoundary/ErrorBoundary";
 export { default as Header } from "./Header/Header";
 export { default as InputField } from "./InputField/InputField";
-export { default as RequireAuth } from "./RequireAuth/RequireAuth";
 export { default as StatusBadge } from "./StatusBadge/StatusBadge";

@@ -18,8 +18,8 @@ const LOAD_ERROR = "Impossible de charger les conversations, réessayez plus tar
 
 /** Who the row is about: the client for an agent, the agent for a client. */
 function counterpart(conversation: Conversation, isAgent: boolean): string {
-  if (isAgent) return conversation.clientNom;
-  return conversation.agentNom ?? "En attente d'un agent";
+  if (isAgent) return conversation.clientName;
+  return conversation.agentName ?? "En attente d'un agent";
 }
 
 export default function History() {
@@ -69,13 +69,13 @@ export default function History() {
 
   useEffect(() => {
     if (!client || !connected) return;
-    const subscription = client.subscribe("/topic/file-attente", (frame) => {
+    const subscription = client.subscribe("/topic/queue", (frame) => {
       const changed = JSON.parse(frame.body) as Conversation;
       setQueue((current) => {
         const others = current.filter((c) => c.id !== changed.id);
-        if (changed.statut !== "WAITING") return others;
+        if (changed.status !== "WAITING") return others;
         return [...others, changed].sort((a, b) =>
-          a.creeLe.localeCompare(b.creeLe),
+          a.createdAt.localeCompare(b.createdAt),
         );
       });
     });
@@ -112,7 +112,7 @@ export default function History() {
   };
 
   const hasOpenConversation = conversations.some(
-    (c) => c.statut !== "CLOSED",
+    (c) => c.status !== "CLOSED",
   );
 
   return (
@@ -135,9 +135,9 @@ export default function History() {
               {queue.map((c) => (
                 <li key={c.id} className={styles.row}>
                   <div className={styles.details}>
-                    <span className={styles.who}>{c.clientNom}</span>
+                    <span className={styles.who}>{c.clientName}</span>
                     <span className={styles.date}>
-                      Depuis le {formatDateTime(c.creeLe)}
+                      Depuis le {formatDateTime(c.createdAt)}
                     </span>
                   </div>
                   <Button
@@ -188,10 +188,10 @@ export default function History() {
                       {counterpart(c, isAgent)}
                     </span>
                     <span className={styles.date}>
-                      {formatDateTime(c.creeLe)}
+                      {formatDateTime(c.createdAt)}
                     </span>
                   </span>
-                  <StatusBadge statut={c.statut} />
+                  <StatusBadge status={c.status} />
                 </Link>
               </li>
             ))}
