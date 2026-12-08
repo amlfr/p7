@@ -23,9 +23,9 @@ server:
 
 app:
   jwt:
-    # Clé HMAC de signature des jetons (≥ 32 octets). Obligatoire : sans elle, l'application refuse de démarrer.
+    # HMAC key that signs the tokens (at least 32 bytes). Required: without it the app refuses to start.
     secret: ${JWT_SECRET:}
     validity: PT15M
-  tchat:
+  chat:
     message-max-length: 2000
     allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
